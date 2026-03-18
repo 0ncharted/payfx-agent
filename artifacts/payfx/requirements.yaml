@@ -1,0 +1,15 @@
+packages:
+  "framer-motion": "For stunning page transitions, micro-interactions, and layout animations"
+  "react-hook-form": "For robust form state management in the Add Worker form"
+  "@hookform/resolvers": "For Zod schema validation integration with react-hook-form"
+  "zod": "For strict schema validation of forms and API responses"
+  "clsx": "For conditional tailwind class merging"
+  "tailwind-merge": "For conflict-free tailwind class merging"
+  "lucide-react": "For beautiful, consistent iconography across the dashboard"
+  "date-fns": "For elegant date formatting in tables and logs"
+
+images: []
+
+notes:
+  - "The API is pre-generated via Orval in @workspace/api-client-react"
+  - "The app is forced into a dark-mode professional aesthetic via CSS variables"

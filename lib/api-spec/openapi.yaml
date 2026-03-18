@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: PayFX API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: treasury
+    description: Treasury operations
+  - name: workers
+    description: Worker management
+  - name: payroll
+    description: Payroll execution
+  - name: transactions
+    description: Transaction history
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,75 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /treasury:
+    get:
+      operationId: getTreasury
+      tags: [treasury]
+      summary: Get treasury balance
+      responses:
+        "200":
+          description: Treasury balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Treasury"
+  /workers:
+    get:
+      operationId: getWorkers
+      tags: [workers]
+      summary: Get all workers
+      responses:
+        "200":
+          description: List of workers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Worker"
+    post:
+      operationId: addWorker
+      tags: [workers]
+      summary: Add a new worker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddWorkerRequest"
+      responses:
+        "201":
+          description: Worker created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Worker"
+  /payroll/run:
+    post:
+      operationId: runPayroll
+      tags: [payroll]
+      summary: Run payroll for all workers due today
+      responses:
+        "200":
+          description: Payroll results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayrollResult"
+  /transactions:
+    get:
+      operationId: getTransactions
+      tags: [transactions]
+      summary: Get transaction history
+      responses:
+        "200":
+          description: Transaction history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +108,106 @@ components:
           type: string
       required:
         - status
-
+    Treasury:
+      type: object
+      properties:
+        balance:
+          type: number
+        currency:
+          type: string
+      required:
+        - balance
+        - currency
+    Worker:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        walletAddress:
+          type: string
+        salaryAmount:
+          type: number
+        payFrequency:
+          type: string
+          enum: [weekly, monthly]
+        nextPayDate:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - walletAddress
+        - salaryAmount
+        - payFrequency
+        - nextPayDate
+        - status
+        - createdAt
+    AddWorkerRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        walletAddress:
+          type: string
+        salaryAmount:
+          type: number
+        payFrequency:
+          type: string
+          enum: [weekly, monthly]
+        nextPayDate:
+          type: string
+      required:
+        - name
+        - walletAddress
+        - salaryAmount
+        - payFrequency
+        - nextPayDate
+    PayrollResult:
+      type: object
+      properties:
+        processed:
+          type: number
+        totalPaid:
+          type: number
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        message:
+          type: string
+      required:
+        - processed
+        - totalPaid
+        - transactions
+        - message
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+        workerId:
+          type: string
+        workerName:
+          type: string
+        amount:
+          type: number
+        txHash:
+          type: string
+        timestamp:
+          type: string
+        status:
+          type: string
+      required:
+        - id
+        - workerId
+        - workerName
+        - amount
+        - txHash
+        - timestamp
+        - status

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "PayFX"
+version = "1.0.0"
+id = "artifacts/payfx"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 22255
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/payfx run dev"
+
+[services.env]
+PORT = "22255"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/payfx", "run", "build"]
+publicDir = "artifacts/payfx/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

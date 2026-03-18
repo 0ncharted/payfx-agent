@@ -1,0 +1,29 @@
+{
+  "treasury": {
+    "balance": 500,
+    "currency": "fxUSD"
+  },
+  "workers": [
+    {
+      "id": "239f36b5-a15d-4703-864a-7ea78f0149fc",
+      "name": "Alice Johnson",
+      "walletAddress": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+      "salaryAmount": 500,
+      "payFrequency": "weekly",
+      "nextPayDate": "2026-03-24",
+      "status": "active",
+      "createdAt": "2026-03-18T00:01:25.234Z"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "7d89832e-db3a-4c1d-88cd-3a42f29814b1",
+      "workerId": "239f36b5-a15d-4703-864a-7ea78f0149fc",
+      "workerName": "Alice Johnson",
+      "amount": 500,
+      "txHash": "0x7fe83757e4ede320dcf10dcfe0a5969d2760fc1b3108057c04e6bd8eac1b1c9f",
+      "timestamp": "2026-03-18T00:01:27.888Z",
+      "status": "confirmed"
+    }
+  ]
+}
