@@ -1,7 +1,9 @@
 {
   "treasury": {
-    "balance": 1000,
-    "currency": "fxUSD"
+    "balance": 1.6266879732056936,
+    "currency": "fxUSD",
+    "walletAddress": "0x4B8af59144a4F1e4Abe364ac26DF60f972D542e8",
+    "onchain": true
   },
   "workers": [],
   "transactions": []

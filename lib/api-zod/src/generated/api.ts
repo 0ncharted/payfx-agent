@@ -20,6 +20,18 @@ export const HealthCheckResponse = zod.object({
 export const GetTreasuryResponse = zod.object({
   balance: zod.number(),
   currency: zod.string(),
+  walletAddress: zod.string().optional(),
+  onchain: zod.boolean().optional(),
+});
+
+/**
+ * @summary Refresh treasury balance from the blockchain
+ */
+export const SyncTreasuryResponse = zod.object({
+  balance: zod.number(),
+  currency: zod.string(),
+  walletAddress: zod.string().optional(),
+  onchain: zod.boolean().optional(),
 });
 
 /**

@@ -9,4 +9,6 @@
 export interface Treasury {
   balance: number;
   currency: string;
+  walletAddress?: string;
+  onchain?: boolean;
 }

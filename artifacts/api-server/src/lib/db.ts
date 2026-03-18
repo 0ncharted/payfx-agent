@@ -28,6 +28,8 @@ export interface DB {
   treasury: {
     balance: number;
     currency: string;
+    walletAddress?: string;
+    onchain?: boolean;
   };
   workers: Worker[];
   transactions: Transaction[];

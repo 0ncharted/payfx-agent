@@ -12,6 +12,8 @@ export interface HealthStatus {
 export interface Treasury {
   balance: number;
   currency: string;
+  walletAddress?: string;
+  onchain?: boolean;
 }
 
 export type WorkerPayFrequency =

@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from "uuid";
 import { readDb, writeDb, Worker, Transaction } from "./db.js";
-import { sendPayment } from "./blockchain.js";
+import { sendFxUSD, getFxUSDBalance, getAgentWalletAddress } from "./blockchain.js";
 
 function isPaymentDue(worker: Worker): boolean {
   const today = new Date();
@@ -28,7 +28,7 @@ export async function runPayroll(): Promise<{
   let totalPaid = 0;
 
   for (const worker of dueWorkers) {
-    const { txHash } = await sendPayment(worker.walletAddress, worker.salaryAmount);
+    const { txHash, simulated } = await sendFxUSD(worker.walletAddress, worker.salaryAmount);
 
     const transaction: Transaction = {
       id: uuidv4(),
@@ -37,11 +37,10 @@ export async function runPayroll(): Promise<{
       amount: worker.salaryAmount,
       txHash,
       timestamp: new Date().toISOString(),
-      status: "confirmed",
+      status: simulated ? "simulated" : "confirmed",
     };
 
     newTransactions.push(transaction);
-    db.treasury.balance -= worker.salaryAmount;
     totalPaid += worker.salaryAmount;
 
     const workerIdx = db.workers.findIndex(w => w.id === worker.id);
@@ -52,6 +51,21 @@ export async function runPayroll(): Promise<{
   }
 
   db.transactions = [...newTransactions, ...db.transactions];
+
+  const walletAddress = getAgentWalletAddress();
+  if (walletAddress) {
+    const onchainBalance = await getFxUSDBalance(walletAddress);
+    if (onchainBalance !== null) {
+      db.treasury.balance = onchainBalance;
+      db.treasury.walletAddress = walletAddress;
+      db.treasury.onchain = true;
+    } else {
+      db.treasury.balance -= totalPaid;
+    }
+  } else {
+    db.treasury.balance -= totalPaid;
+  }
+
   writeDb(db);
 
   return {

@@ -42,6 +42,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Treasury"
+  /treasury/sync:
+    post:
+      operationId: syncTreasury
+      tags: [treasury]
+      summary: Refresh treasury balance from the blockchain
+      responses:
+        "200":
+          description: Updated treasury balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Treasury"
   /workers:
     get:
       operationId: getWorkers
@@ -115,6 +127,10 @@ components:
           type: number
         currency:
           type: string
+        walletAddress:
+          type: string
+        onchain:
+          type: boolean
       required:
         - balance
         - currency
