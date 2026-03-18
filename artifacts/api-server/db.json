@@ -1,0 +1,8 @@
+{
+  "treasury": {
+    "balance": 1000,
+    "currency": "fxUSD"
+  },
+  "workers": [],
+  "transactions": []
+}

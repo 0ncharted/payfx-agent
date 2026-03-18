@@ -1,9 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = path.resolve(__dirname, "../../../../db.json");
+const DB_PATH = path.join(process.cwd(), "db.json");
 
 export interface Worker {
   id: string;
