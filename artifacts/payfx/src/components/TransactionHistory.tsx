@@ -2,11 +2,25 @@ import { useGetTransactions } from "@workspace/api-client-react";
 import { formatCurrency, truncateAddress } from "@/lib/utils";
 import { Card, Badge } from "@/components/ui-custom";
 import { format } from "date-fns";
-import { Activity, ExternalLink, ArrowUpRight } from "lucide-react";
+import { Activity, ExternalLink, ArrowUpRight, XCircle, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { useDeleteTransaction } from "@/hooks/use-payfx";
+
+function statusVariant(status: string): "success" | "destructive" | "warning" | "default" {
+  if (status === "confirmed") return "success";
+  if (status === "failed") return "destructive";
+  if (status === "simulated") return "warning";
+  return "default";
+}
+
+function statusIcon(status: string) {
+  if (status === "confirmed") return <ArrowUpRight className="w-4 h-4 text-primary" />;
+  return <XCircle className="w-4 h-4 text-destructive" />;
+}
 
 export function TransactionHistory() {
   const { data: transactions, isLoading } = useGetTransactions();
+  const deleteTransaction = useDeleteTransaction();
 
   return (
     <Card className="flex flex-col h-full">
@@ -30,47 +44,85 @@ export function TransactionHistory() {
           </div>
         ) : (
           <div className="divide-y divide-border/50">
-            {transactions?.map((tx, idx) => (
-              <motion.div 
-                key={tx.id}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: idx * 0.05 }}
-                className="p-5 flex items-center justify-between hover:bg-secondary/20 transition-colors group"
-              >
-                <div className="flex items-center space-x-4">
-                  <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center border border-border">
-                    <ArrowUpRight className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <div className="font-semibold text-foreground flex items-center">
-                      {tx.workerName}
-                      <Badge variant="success" className="ml-2 !text-[10px] !px-1.5 !py-0 uppercase tracking-wider">
-                        {tx.status}
-                      </Badge>
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {format(new Date(tx.timestamp), "MMM d, yyyy • h:mm a")}
-                    </div>
-                  </div>
-                </div>
+            {transactions?.map((tx, idx) => {
+              const isFailed = tx.status === "failed";
+              const isSimulated = tx.status === "simulated";
 
-                <div className="text-right">
-                  <div className="font-bold text-foreground">
-                    {formatCurrency(tx.amount)} <span className="text-xs text-muted-foreground font-normal">fxUSD</span>
+              return (
+                <motion.div
+                  key={tx.id}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: idx * 0.04 }}
+                  className={`p-5 flex items-center justify-between transition-colors group ${
+                    isFailed
+                      ? "bg-destructive/5 hover:bg-destructive/8"
+                      : "hover:bg-secondary/20"
+                  }`}
+                >
+                  <div className="flex items-center space-x-4">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border ${
+                      isFailed
+                        ? "bg-destructive/10 border-destructive/20"
+                        : "bg-secondary border-border"
+                    }`}>
+                      {statusIcon(tx.status)}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-foreground flex items-center gap-2">
+                        <span className={isFailed ? "text-destructive/80" : ""}>{tx.workerName}</span>
+                        <Badge
+                          variant={statusVariant(tx.status)}
+                          className="!text-[10px] !px-1.5 !py-0 uppercase tracking-wider"
+                        >
+                          {tx.status}
+                        </Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {format(new Date(tx.timestamp), "MMM d, yyyy • h:mm a")}
+                      </div>
+                      {isFailed && (tx as { failureReason?: string }).failureReason && (
+                        <div className="text-xs text-destructive mt-0.5">
+                          {(tx as { failureReason?: string }).failureReason}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <a 
-                    href={`https://basescan.org/tx/${tx.txHash}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center mt-1 text-xs font-mono text-primary hover:text-primary/80 transition-colors"
-                  >
-                    {truncateAddress(tx.txHash)}
-                    <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
-                </div>
-              </motion.div>
-            ))}
+
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <div className={`font-bold ${isFailed ? "text-destructive/60 line-through" : "text-foreground"}`}>
+                        {formatCurrency(tx.amount)}{" "}
+                        <span className="text-xs text-muted-foreground font-normal">fxUSD</span>
+                      </div>
+                      {!isFailed && (
+                        <a
+                          href={`https://basescan.org/tx/${tx.txHash}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center mt-1 text-xs font-mono text-primary hover:text-primary/80 transition-colors"
+                        >
+                          {truncateAddress(tx.txHash)}
+                          <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </a>
+                      )}
+                      {isSimulated && (
+                        <span className="text-xs text-muted-foreground italic">simulated tx</span>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => deleteTransaction.mutate({ id: tx.id })}
+                      disabled={deleteTransaction.isPending}
+                      className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all disabled:opacity-30"
+                      title="Delete transaction"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         )}
       </div>

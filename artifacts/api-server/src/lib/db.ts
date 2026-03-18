@@ -22,6 +22,7 @@ export interface Transaction {
   txHash: string;
   timestamp: string;
   status: string;
+  failureReason?: string;
 }
 
 export interface DB {

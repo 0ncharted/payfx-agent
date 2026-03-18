@@ -8,10 +8,14 @@
 
 export * from "./addWorkerRequest";
 export * from "./addWorkerRequestPayFrequency";
+export * from "./deleteTransaction200";
+export * from "./deleteWorker200";
 export * from "./healthStatus";
 export * from "./payrollResult";
 export * from "./transaction";
 export * from "./treasury";
+export * from "./updateWorkerRequest";
+export * from "./updateWorkerRequestPayFrequency";
 export * from "./worker";
 export * from "./workerPayFrequency";
 export * from "./workerStatus";

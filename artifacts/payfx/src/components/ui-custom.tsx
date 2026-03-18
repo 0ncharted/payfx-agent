@@ -100,11 +100,12 @@ export const Label = React.forwardRef<HTMLLabelElement, React.LabelHTMLAttribute
 );
 Label.displayName = "Label";
 
-export const Badge = ({ children, variant = "default", className }: { children: React.ReactNode, variant?: "default" | "success" | "warning", className?: string }) => {
+export const Badge = ({ children, variant = "default", className }: { children: React.ReactNode, variant?: "default" | "success" | "warning" | "destructive", className?: string }) => {
   const variants = {
     default: "bg-secondary text-secondary-foreground border-border",
     success: "bg-primary/10 text-primary border-primary/20",
     warning: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
+    destructive: "bg-destructive/10 text-destructive border-destructive/20",
   };
   return (
     <span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border", variants[variant], className)}>

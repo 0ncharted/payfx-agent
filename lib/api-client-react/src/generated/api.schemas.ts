@@ -42,6 +42,21 @@ export interface Worker {
   createdAt: string;
 }
 
+export type UpdateWorkerRequestPayFrequency =
+  (typeof UpdateWorkerRequestPayFrequency)[keyof typeof UpdateWorkerRequestPayFrequency];
+
+export const UpdateWorkerRequestPayFrequency = {
+  weekly: "weekly",
+  monthly: "monthly",
+} as const;
+
+export interface UpdateWorkerRequest {
+  name?: string;
+  walletAddress?: string;
+  salaryAmount?: number;
+  payFrequency?: UpdateWorkerRequestPayFrequency;
+}
+
 export type AddWorkerRequestPayFrequency =
   (typeof AddWorkerRequestPayFrequency)[keyof typeof AddWorkerRequestPayFrequency];
 
@@ -74,3 +89,11 @@ export interface PayrollResult {
   transactions: Transaction[];
   message: string;
 }
+
+export type DeleteWorker200 = {
+  success: boolean;
+};
+
+export type DeleteTransaction200 = {
+  success: boolean;
+};

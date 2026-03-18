@@ -18,10 +18,13 @@ import type {
 
 import type {
   AddWorkerRequest,
+  DeleteTransaction200,
+  DeleteWorker200,
   HealthStatus,
   PayrollResult,
   Transaction,
   Treasury,
+  UpdateWorkerRequest,
   Worker,
 } from "./api.schemas";
 
@@ -423,6 +426,177 @@ export const useAddWorker = <
 };
 
 /**
+ * @summary Update a worker
+ */
+export const getUpdateWorkerUrl = (id: string) => {
+  return `/api/workers/${id}`;
+};
+
+export const updateWorker = async (
+  id: string,
+  updateWorkerRequest: UpdateWorkerRequest,
+  options?: RequestInit,
+): Promise<Worker> => {
+  return customFetch<Worker>(getUpdateWorkerUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateWorkerRequest),
+  });
+};
+
+export const getUpdateWorkerMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWorker>>,
+    TError,
+    { id: string; data: BodyType<UpdateWorkerRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateWorker>>,
+  TError,
+  { id: string; data: BodyType<UpdateWorkerRequest> },
+  TContext
+> => {
+  const mutationKey = ["updateWorker"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateWorker>>,
+    { id: string; data: BodyType<UpdateWorkerRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateWorker(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateWorkerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateWorker>>
+>;
+export type UpdateWorkerMutationBody = BodyType<UpdateWorkerRequest>;
+export type UpdateWorkerMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a worker
+ */
+export const useUpdateWorker = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWorker>>,
+    TError,
+    { id: string; data: BodyType<UpdateWorkerRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateWorker>>,
+  TError,
+  { id: string; data: BodyType<UpdateWorkerRequest> },
+  TContext
+> => {
+  return useMutation(getUpdateWorkerMutationOptions(options));
+};
+
+/**
+ * @summary Delete a worker
+ */
+export const getDeleteWorkerUrl = (id: string) => {
+  return `/api/workers/${id}`;
+};
+
+export const deleteWorker = async (
+  id: string,
+  options?: RequestInit,
+): Promise<DeleteWorker200> => {
+  return customFetch<DeleteWorker200>(getDeleteWorkerUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteWorkerMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteWorker>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteWorker>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteWorker"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteWorker>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteWorker(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteWorkerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteWorker>>
+>;
+
+export type DeleteWorkerMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a worker
+ */
+export const useDeleteWorker = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteWorker>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteWorker>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteWorkerMutationOptions(options));
+};
+
+/**
  * @summary Run payroll for all workers due today
  */
 export const getRunPayrollUrl = () => {
@@ -577,3 +751,87 @@ export function useGetTransactions<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Delete a transaction
+ */
+export const getDeleteTransactionUrl = (id: string) => {
+  return `/api/transactions/${id}`;
+};
+
+export const deleteTransaction = async (
+  id: string,
+  options?: RequestInit,
+): Promise<DeleteTransaction200> => {
+  return customFetch<DeleteTransaction200>(getDeleteTransactionUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteTransactionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTransaction>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteTransaction>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteTransaction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteTransaction>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteTransaction(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteTransactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteTransaction>>
+>;
+
+export type DeleteTransactionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a transaction
+ */
+export const useDeleteTransaction = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTransaction>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteTransaction>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteTransactionMutationOptions(options));
+};

@@ -61,6 +61,42 @@ export const AddWorkerBody = zod.object({
 });
 
 /**
+ * @summary Update a worker
+ */
+export const UpdateWorkerParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateWorkerBody = zod.object({
+  name: zod.string().optional(),
+  walletAddress: zod.string().optional(),
+  salaryAmount: zod.number().optional(),
+  payFrequency: zod.enum(["weekly", "monthly"]).optional(),
+});
+
+export const UpdateWorkerResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  walletAddress: zod.string(),
+  salaryAmount: zod.number(),
+  payFrequency: zod.enum(["weekly", "monthly"]),
+  nextPayDate: zod.string(),
+  status: zod.enum(["active", "inactive"]),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Delete a worker
+ */
+export const DeleteWorkerParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteWorkerResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
  * @summary Run payroll for all workers due today
  */
 export const RunPayrollResponse = zod.object({
@@ -93,3 +129,14 @@ export const GetTransactionsResponseItem = zod.object({
   status: zod.string(),
 });
 export const GetTransactionsResponse = zod.array(GetTransactionsResponseItem);
+
+/**
+ * @summary Delete a transaction
+ */
+export const DeleteTransactionParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteTransactionResponse = zod.object({
+  success: zod.boolean(),
+});

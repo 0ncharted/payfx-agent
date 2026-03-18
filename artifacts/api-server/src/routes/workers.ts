@@ -36,4 +36,44 @@ router.post("/workers", (req, res) => {
   res.status(201).json(worker);
 });
 
+router.put("/workers/:id", (req, res) => {
+  const { id } = req.params;
+  const db = readDb();
+  const idx = db.workers.findIndex(w => w.id === id);
+
+  if (idx < 0) {
+    res.status(404).json({ error: "Worker not found" });
+    return;
+  }
+
+  const allowed = ["name", "walletAddress", "salaryAmount", "payFrequency"] as const;
+  const updates: Partial<Worker> = {};
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) {
+      (updates as Record<string, unknown>)[key] = req.body[key];
+    }
+  }
+
+  db.workers[idx] = { ...db.workers[idx]!, ...updates };
+  writeDb(db);
+
+  res.json(db.workers[idx]);
+});
+
+router.delete("/workers/:id", (req, res) => {
+  const { id } = req.params;
+  const db = readDb();
+  const idx = db.workers.findIndex(w => w.id === id);
+
+  if (idx < 0) {
+    res.status(404).json({ error: "Worker not found" });
+    return;
+  }
+
+  db.workers.splice(idx, 1);
+  writeDb(db);
+
+  res.json({ success: true });
+});
+
 export default router;
