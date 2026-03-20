@@ -24,6 +24,7 @@ router.post("/workers", (req, res) => {
     walletAddress: data.walletAddress,
     salaryAmount: data.salaryAmount,
     payFrequency: data.payFrequency as "weekly" | "monthly",
+    savingsRate: (data as { savingsRate?: number }).savingsRate ?? 0,
     nextPayDate: data.nextPayDate,
     status: "active",
     createdAt: new Date().toISOString(),
@@ -46,7 +47,7 @@ router.put("/workers/:id", (req, res) => {
     return;
   }
 
-  const allowed = ["name", "walletAddress", "salaryAmount", "payFrequency"] as const;
+  const allowed = ["name", "walletAddress", "salaryAmount", "payFrequency", "savingsRate"] as const;
   const updates: Partial<Worker> = {};
   for (const key of allowed) {
     if (req.body[key] !== undefined) {

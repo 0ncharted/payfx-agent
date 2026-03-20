@@ -4,6 +4,7 @@ import {
   useUpdateWorker as useGeneratedUpdateWorker,
   useDeleteWorker as useGeneratedDeleteWorker,
   useRunPayroll as useGeneratedRunPayroll,
+  useLogPayroll as useGeneratedLogPayroll,
   useDeleteTransaction as useGeneratedDeleteTransaction,
   getGetWorkersQueryKey,
   getGetTransactionsQueryKey,
@@ -59,9 +60,20 @@ export function useRunPayroll() {
   return useGeneratedRunPayroll({
     mutation: {
       onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetWorkersQueryKey() });
+      },
+    },
+  });
+}
+
+export function useLogPayroll() {
+  const queryClient = useQueryClient();
+  return useGeneratedLogPayroll({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetTreasuryQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetWorkersQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetTransactionsQueryKey() });
       },
     },
   });

@@ -1,47 +1,29 @@
 import { Router, type IRouter } from "express";
 import { readDb, writeDb } from "../lib/db.js";
-import { getFxUSDBalance, getAgentWalletAddress } from "../lib/blockchain.js";
+import { getFxUSDBalance } from "../lib/blockchain.js";
 
 const router: IRouter = Router();
 
-router.get("/treasury", async (_req, res) => {
+router.get("/treasury", (_req, res) => {
   const db = readDb();
-
-  const walletAddress = getAgentWalletAddress();
-  if (walletAddress) {
-    const onchainBalance = await getFxUSDBalance(walletAddress);
-    if (onchainBalance !== null) {
-      db.treasury.balance = onchainBalance;
-      db.treasury.walletAddress = walletAddress;
-      db.treasury.onchain = true;
-      writeDb(db);
-    } else if (!db.treasury.walletAddress) {
-      db.treasury.walletAddress = walletAddress;
-    }
-  }
-
   res.json(db.treasury);
 });
 
-router.post("/treasury/sync", async (_req, res) => {
-  const db = readDb();
+router.post("/treasury/sync", async (req, res) => {
+  const { walletAddress } = req.body as { walletAddress?: string };
 
-  const walletAddress = getAgentWalletAddress();
   if (!walletAddress) {
-    res.status(400).json({
-      error: "No wallet configured. Set PRIVATE_KEY environment variable to enable onchain sync.",
-    });
+    res.status(400).json({ error: "walletAddress is required" });
     return;
   }
 
   const onchainBalance = await getFxUSDBalance(walletAddress);
   if (onchainBalance === null) {
-    res.status(502).json({
-      error: "Failed to fetch balance from blockchain. Check BASE_RPC_URL environment variable.",
-    });
+    res.status(502).json({ error: "Failed to fetch balance from blockchain. Check BASE_RPC_URL." });
     return;
   }
 
+  const db = readDb();
   db.treasury.balance = onchainBalance;
   db.treasury.walletAddress = walletAddress;
   db.treasury.onchain = true;

@@ -5,11 +5,9 @@
  * PayFX API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { Transaction } from "./transaction";
+import type { Worker } from "./worker";
 
 export interface PayrollResult {
-  processed: number;
-  totalPaid: number;
-  transactions: Transaction[];
+  dueWorkers: Worker[];
   message: string;
 }

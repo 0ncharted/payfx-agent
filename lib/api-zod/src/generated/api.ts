@@ -43,6 +43,10 @@ export const GetWorkersResponseItem = zod.object({
   walletAddress: zod.string(),
   salaryAmount: zod.number(),
   payFrequency: zod.enum(["weekly", "monthly"]),
+  savingsRate: zod
+    .number()
+    .optional()
+    .describe("Percentage of salary to deposit into fxSAVE (0, 10, 20, or 30)"),
   nextPayDate: zod.string(),
   status: zod.enum(["active", "inactive"]),
   createdAt: zod.string(),
@@ -57,6 +61,7 @@ export const AddWorkerBody = zod.object({
   walletAddress: zod.string(),
   salaryAmount: zod.number(),
   payFrequency: zod.enum(["weekly", "monthly"]),
+  savingsRate: zod.number().optional(),
   nextPayDate: zod.string(),
 });
 
@@ -72,6 +77,7 @@ export const UpdateWorkerBody = zod.object({
   walletAddress: zod.string().optional(),
   salaryAmount: zod.number().optional(),
   payFrequency: zod.enum(["weekly", "monthly"]).optional(),
+  savingsRate: zod.number().optional(),
 });
 
 export const UpdateWorkerResponse = zod.object({
@@ -80,6 +86,10 @@ export const UpdateWorkerResponse = zod.object({
   walletAddress: zod.string(),
   salaryAmount: zod.number(),
   payFrequency: zod.enum(["weekly", "monthly"]),
+  savingsRate: zod
+    .number()
+    .optional()
+    .describe("Percentage of salary to deposit into fxSAVE (0, 10, 20, or 30)"),
   nextPayDate: zod.string(),
   status: zod.enum(["active", "inactive"]),
   createdAt: zod.string(),
@@ -97,11 +107,49 @@ export const DeleteWorkerResponse = zod.object({
 });
 
 /**
- * @summary Run payroll for all workers due today
+ * @summary Get workers due for payment today and advance their next pay dates
  */
 export const RunPayrollResponse = zod.object({
-  processed: zod.number(),
-  totalPaid: zod.number(),
+  dueWorkers: zod.array(
+    zod.object({
+      id: zod.string(),
+      name: zod.string(),
+      walletAddress: zod.string(),
+      salaryAmount: zod.number(),
+      payFrequency: zod.enum(["weekly", "monthly"]),
+      savingsRate: zod
+        .number()
+        .optional()
+        .describe(
+          "Percentage of salary to deposit into fxSAVE (0, 10, 20, or 30)",
+        ),
+      nextPayDate: zod.string(),
+      status: zod.enum(["active", "inactive"]),
+      createdAt: zod.string(),
+    }),
+  ),
+  message: zod.string(),
+});
+
+/**
+ * @summary Log payroll transactions completed by the connected wallet
+ */
+export const LogPayrollBody = zod.object({
+  transactions: zod.array(
+    zod.object({
+      workerId: zod.string(),
+      workerName: zod.string(),
+      amount: zod.number(),
+      txHash: zod.string(),
+      status: zod.string(),
+      type: zod.enum(["salary", "savings"]),
+      failureReason: zod.string().optional(),
+    }),
+  ),
+});
+
+export const LogPayrollResponse = zod.object({
+  success: zod.boolean(),
   transactions: zod.array(
     zod.object({
       id: zod.string(),
@@ -111,9 +159,10 @@ export const RunPayrollResponse = zod.object({
       txHash: zod.string(),
       timestamp: zod.string(),
       status: zod.string(),
+      type: zod.enum(["salary", "savings"]).optional(),
+      failureReason: zod.string().optional(),
     }),
   ),
-  message: zod.string(),
 });
 
 /**
@@ -127,6 +176,8 @@ export const GetTransactionsResponseItem = zod.object({
   txHash: zod.string(),
   timestamp: zod.string(),
   status: zod.string(),
+  type: zod.enum(["salary", "savings"]).optional(),
+  failureReason: zod.string().optional(),
 });
 export const GetTransactionsResponse = zod.array(GetTransactionsResponseItem);
 

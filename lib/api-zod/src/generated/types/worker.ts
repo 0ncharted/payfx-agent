@@ -14,6 +14,8 @@ export interface Worker {
   walletAddress: string;
   salaryAmount: number;
   payFrequency: WorkerPayFrequency;
+  /** Percentage of salary to deposit into fxSAVE (0, 10, 20, or 30) */
+  savingsRate?: number;
   nextPayDate: string;
   status: WorkerStatus;
   createdAt: string;

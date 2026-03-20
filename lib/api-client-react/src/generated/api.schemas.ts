@@ -37,6 +37,8 @@ export interface Worker {
   walletAddress: string;
   salaryAmount: number;
   payFrequency: WorkerPayFrequency;
+  /** Percentage of salary to deposit into fxSAVE (0, 10, 20, or 30) */
+  savingsRate?: number;
   nextPayDate: string;
   status: WorkerStatus;
   createdAt: string;
@@ -55,6 +57,7 @@ export interface UpdateWorkerRequest {
   walletAddress?: string;
   salaryAmount?: number;
   payFrequency?: UpdateWorkerRequestPayFrequency;
+  savingsRate?: number;
 }
 
 export type AddWorkerRequestPayFrequency =
@@ -70,8 +73,44 @@ export interface AddWorkerRequest {
   walletAddress: string;
   salaryAmount: number;
   payFrequency: AddWorkerRequestPayFrequency;
+  savingsRate?: number;
   nextPayDate: string;
 }
+
+export interface PayrollResult {
+  dueWorkers: Worker[];
+  message: string;
+}
+
+export type LogTransactionEntryType =
+  (typeof LogTransactionEntryType)[keyof typeof LogTransactionEntryType];
+
+export const LogTransactionEntryType = {
+  salary: "salary",
+  savings: "savings",
+} as const;
+
+export interface LogTransactionEntry {
+  workerId: string;
+  workerName: string;
+  amount: number;
+  txHash: string;
+  status: string;
+  type: LogTransactionEntryType;
+  failureReason?: string;
+}
+
+export interface LogPayrollRequest {
+  transactions: LogTransactionEntry[];
+}
+
+export type TransactionType =
+  (typeof TransactionType)[keyof typeof TransactionType];
+
+export const TransactionType = {
+  salary: "salary",
+  savings: "savings",
+} as const;
 
 export interface Transaction {
   id: string;
@@ -81,17 +120,17 @@ export interface Transaction {
   txHash: string;
   timestamp: string;
   status: string;
-}
-
-export interface PayrollResult {
-  processed: number;
-  totalPaid: number;
-  transactions: Transaction[];
-  message: string;
+  type?: TransactionType;
+  failureReason?: string;
 }
 
 export type DeleteWorker200 = {
   success: boolean;
+};
+
+export type LogPayroll200 = {
+  success: boolean;
+  transactions: Transaction[];
 };
 
 export type DeleteTransaction200 = {

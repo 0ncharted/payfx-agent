@@ -135,14 +135,42 @@ paths:
     post:
       operationId: runPayroll
       tags: [payroll]
-      summary: Run payroll for all workers due today
+      summary: Get workers due for payment today and advance their next pay dates
       responses:
         "200":
-          description: Payroll results
+          description: Workers due for payment
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/PayrollResult"
+  /payroll/log:
+    post:
+      operationId: logPayroll
+      tags: [payroll]
+      summary: Log payroll transactions completed by the connected wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogPayrollRequest"
+      responses:
+        "200":
+          description: Transactions logged successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  transactions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Transaction"
+                required:
+                  - success
+                  - transactions
   /transactions:
     get:
       operationId: getTransactions
@@ -217,6 +245,9 @@ components:
         payFrequency:
           type: string
           enum: [weekly, monthly]
+        savingsRate:
+          type: number
+          description: Percentage of salary to deposit into fxSAVE (0, 10, 20, or 30)
         nextPayDate:
           type: string
         status:
@@ -245,6 +276,8 @@ components:
         payFrequency:
           type: string
           enum: [weekly, monthly]
+        savingsRate:
+          type: number
     AddWorkerRequest:
       type: object
       properties:
@@ -257,6 +290,8 @@ components:
         payFrequency:
           type: string
           enum: [weekly, monthly]
+        savingsRate:
+          type: number
         nextPayDate:
           type: string
       required:
@@ -268,21 +303,49 @@ components:
     PayrollResult:
       type: object
       properties:
-        processed:
-          type: number
-        totalPaid:
-          type: number
-        transactions:
+        dueWorkers:
           type: array
           items:
-            $ref: "#/components/schemas/Transaction"
+            $ref: "#/components/schemas/Worker"
         message:
           type: string
       required:
-        - processed
-        - totalPaid
-        - transactions
+        - dueWorkers
         - message
+    LogPayrollRequest:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/LogTransactionEntry"
+      required:
+        - transactions
+    LogTransactionEntry:
+      type: object
+      properties:
+        workerId:
+          type: string
+        workerName:
+          type: string
+        amount:
+          type: number
+        txHash:
+          type: string
+        status:
+          type: string
+        type:
+          type: string
+          enum: [salary, savings]
+        failureReason:
+          type: string
+      required:
+        - workerId
+        - workerName
+        - amount
+        - txHash
+        - status
+        - type
     Transaction:
       type: object
       properties:
@@ -299,6 +362,11 @@ components:
         timestamp:
           type: string
         status:
+          type: string
+        type:
+          type: string
+          enum: [salary, savings]
+        failureReason:
           type: string
       required:
         - id

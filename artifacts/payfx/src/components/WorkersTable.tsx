@@ -3,7 +3,7 @@ import { useGetWorkers } from "@workspace/api-client-react";
 import { formatCurrency, truncateAddress } from "@/lib/utils";
 import { Card, Badge, Button, Input, Select } from "@/components/ui-custom";
 import { format } from "date-fns";
-import { Users, AlertCircle, Pencil, Trash2, X, Check } from "lucide-react";
+import { Users, AlertCircle, Pencil, Trash2, X, Check, PiggyBank } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useUpdateWorker, useDeleteWorker } from "@/hooks/use-payfx";
 
@@ -17,10 +17,17 @@ interface EditState {
   walletAddress: string;
   salaryAmount: string;
   payFrequency: "weekly" | "monthly";
+  savingsRate: string;
 }
 
 interface WorkersTableProps {
   failedPayments?: FailedPayment[];
+}
+
+function calcAnnualYield(salary: number, savingsRate: number, freq: string): number {
+  const paymentsPerYear = freq === "weekly" ? 52 : 12;
+  const annualSavings = salary * (savingsRate / 100) * paymentsPerYear;
+  return annualSavings * 0.04;
 }
 
 export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
@@ -29,18 +36,32 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
   const deleteWorker = useDeleteWorker();
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editState, setEditState] = useState<EditState>({ name: "", walletAddress: "", salaryAmount: "", payFrequency: "monthly" });
+  const [editState, setEditState] = useState<EditState>({
+    name: "",
+    walletAddress: "",
+    salaryAmount: "",
+    payFrequency: "monthly",
+    savingsRate: "0",
+  });
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const failedMap = new Map(failedPayments.map(f => [f.workerId, f.reason]));
 
-  function startEdit(worker: { id: string; name: string; walletAddress: string; salaryAmount: number; payFrequency: string }) {
+  function startEdit(worker: {
+    id: string;
+    name: string;
+    walletAddress: string;
+    salaryAmount: number;
+    payFrequency: string;
+    savingsRate?: number;
+  }) {
     setEditingId(worker.id);
     setEditState({
       name: worker.name,
       walletAddress: worker.walletAddress,
       salaryAmount: String(worker.salaryAmount),
       payFrequency: worker.payFrequency as "weekly" | "monthly",
+      savingsRate: String(worker.savingsRate ?? 0),
     });
   }
 
@@ -56,6 +77,7 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
         walletAddress: editState.walletAddress,
         salaryAmount: Number(editState.salaryAmount),
         payFrequency: editState.payFrequency,
+        savingsRate: Number(editState.savingsRate),
       },
     });
     setEditingId(null);
@@ -88,15 +110,16 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
               <th className="px-4 py-4 font-semibold">Wallet</th>
               <th className="px-4 py-4 font-semibold">Salary</th>
               <th className="px-4 py-4 font-semibold">Freq</th>
+              <th className="px-4 py-4 font-semibold">Savings</th>
+              <th className="px-4 py-4 font-semibold">Est. Yield/yr</th>
               <th className="px-4 py-4 font-semibold">Next Pay</th>
-              <th className="px-4 py-4 font-semibold text-right">Status</th>
               <th className="px-4 py-4 font-semibold text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/50">
             {isLoading && (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
                   <div className="flex justify-center items-center space-x-2">
                     <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                     <span>Loading workers...</span>
@@ -106,7 +129,7 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
             )}
             {isError && (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-destructive">
+                <td colSpan={8} className="px-6 py-12 text-center text-destructive">
                   <div className="flex justify-center items-center space-x-2">
                     <AlertCircle className="w-4 h-4" />
                     <span>Failed to load workers.</span>
@@ -116,7 +139,7 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
             )}
             {!isLoading && !isError && workers?.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
                   No workers found. Add your first worker to get started.
                 </td>
               </tr>
@@ -125,6 +148,8 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
               const isEditing = editingId === worker.id;
               const isDeleting = deletingId === worker.id;
               const failureReason = failedMap.get(worker.id);
+              const rate = (worker as { savingsRate?: number }).savingsRate ?? 0;
+              const annualYield = calcAnnualYield(worker.salaryAmount, rate, worker.payFrequency);
 
               return (
                 <React.Fragment key={worker.id}>
@@ -161,21 +186,28 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
                         <td className="px-4 py-3">
                           <Select
                             value={editState.payFrequency}
-                            onChange={e => setEditState(s => ({ ...s, payFrequency: e.target.value as "weekly" | "monthly" }))}
+                            onChange={e =>
+                              setEditState(s => ({ ...s, payFrequency: e.target.value as "weekly" | "monthly" }))
+                            }
                             className="h-8 py-1 text-xs"
                           >
                             <option value="weekly">Weekly</option>
                             <option value="monthly">Monthly</option>
                           </Select>
                         </td>
-                        <td className="px-4 py-3 text-muted-foreground text-xs">
-                          {worker.nextPayDate ? format(new Date(worker.nextPayDate), "MMM d, yyyy") : "-"}
+                        <td className="px-4 py-3">
+                          <Select
+                            value={editState.savingsRate}
+                            onChange={e => setEditState(s => ({ ...s, savingsRate: e.target.value }))}
+                            className="h-8 py-1 text-xs"
+                          >
+                            <option value="0">0%</option>
+                            <option value="10">10%</option>
+                            <option value="20">20%</option>
+                            <option value="30">30%</option>
+                          </Select>
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <Badge variant={worker.status === "active" ? "success" : "default"}>
-                            {worker.status}
-                          </Badge>
-                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground" colSpan={2}>—</td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-1">
                             <button
@@ -208,12 +240,26 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
                         </td>
                         <td className="px-4 py-4 capitalize">{worker.payFrequency}</td>
                         <td className="px-4 py-4">
-                          {worker.nextPayDate ? format(new Date(worker.nextPayDate), "MMM d, yyyy") : "-"}
+                          {rate > 0 ? (
+                            <span className="flex items-center gap-1 text-emerald-400 font-medium">
+                              <PiggyBank className="w-3.5 h-3.5" />
+                              {rate}%
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
                         </td>
-                        <td className="px-4 py-4 text-right">
-                          <Badge variant={worker.status === "active" ? "success" : "default"}>
-                            {worker.status}
-                          </Badge>
+                        <td className="px-4 py-4">
+                          {annualYield > 0 ? (
+                            <span className="text-emerald-400 font-medium text-xs">
+                              +{formatCurrency(annualYield)} fxUSD
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-4">
+                          {worker.nextPayDate ? format(new Date(worker.nextPayDate), "MMM d, yyyy") : "-"}
                         </td>
                         <td className="px-4 py-4 text-right">
                           {isDeleting ? (
@@ -266,7 +312,7 @@ export function WorkersTable({ failedPayments = [] }: WorkersTableProps) {
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
                       >
-                        <td colSpan={7} className="px-4 py-2 bg-destructive/5 border-t-0">
+                        <td colSpan={8} className="px-4 py-2 bg-destructive/5 border-t-0">
                           <div className="flex items-center gap-2 text-xs text-destructive font-medium">
                             <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                             Payment failed — {failureReason}

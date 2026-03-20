@@ -5,6 +5,7 @@
  * PayFX API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { TransactionType } from "./transactionType";
 
 export interface Transaction {
   id: string;
@@ -14,4 +15,6 @@ export interface Transaction {
   txHash: string;
   timestamp: string;
   status: string;
+  type?: TransactionType;
+  failureReason?: string;
 }

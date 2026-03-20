@@ -403,6 +403,10 @@ importers:
         version: 3.25.76
 
   artifacts/payfx:
+    dependencies:
+      ethers:
+        specifier: ^6.16.0
+        version: 6.16.0
     devDependencies:
       '@hookform/resolvers':
         specifier: ^3.10.0

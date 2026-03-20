@@ -2,7 +2,7 @@ import { useGetTransactions } from "@workspace/api-client-react";
 import { formatCurrency, truncateAddress } from "@/lib/utils";
 import { Card, Badge } from "@/components/ui-custom";
 import { format } from "date-fns";
-import { Activity, ExternalLink, ArrowUpRight, XCircle, Trash2 } from "lucide-react";
+import { Activity, ExternalLink, ArrowUpRight, XCircle, Trash2, PiggyBank } from "lucide-react";
 import { motion } from "framer-motion";
 import { useDeleteTransaction } from "@/hooks/use-payfx";
 
@@ -13,8 +13,11 @@ function statusVariant(status: string): "success" | "destructive" | "warning" | 
   return "default";
 }
 
-function statusIcon(status: string) {
-  if (status === "confirmed") return <ArrowUpRight className="w-4 h-4 text-primary" />;
+function statusIcon(status: string, type?: string) {
+  if (status === "confirmed") {
+    if (type === "savings") return <PiggyBank className="w-4 h-4 text-emerald-400" />;
+    return <ArrowUpRight className="w-4 h-4 text-primary" />;
+  }
   return <XCircle className="w-4 h-4 text-destructive" />;
 }
 
@@ -46,7 +49,8 @@ export function TransactionHistory() {
           <div className="divide-y divide-border/50">
             {transactions?.map((tx, idx) => {
               const isFailed = tx.status === "failed";
-              const isSimulated = tx.status === "simulated";
+              const txType = (tx as { type?: string }).type;
+              const isSavings = txType === "savings";
 
               return (
                 <motion.div
@@ -55,21 +59,23 @@ export function TransactionHistory() {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: idx * 0.04 }}
                   className={`p-5 flex items-center justify-between transition-colors group ${
-                    isFailed
-                      ? "bg-destructive/5 hover:bg-destructive/8"
-                      : "hover:bg-secondary/20"
+                    isFailed ? "bg-destructive/5 hover:bg-destructive/8" : "hover:bg-secondary/20"
                   }`}
                 >
                   <div className="flex items-center space-x-4">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border ${
-                      isFailed
-                        ? "bg-destructive/10 border-destructive/20"
-                        : "bg-secondary border-border"
-                    }`}>
-                      {statusIcon(tx.status)}
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center border ${
+                        isFailed
+                          ? "bg-destructive/10 border-destructive/20"
+                          : isSavings
+                          ? "bg-emerald-500/10 border-emerald-500/20"
+                          : "bg-secondary border-border"
+                      }`}
+                    >
+                      {statusIcon(tx.status, txType)}
                     </div>
                     <div>
-                      <div className="font-semibold text-foreground flex items-center gap-2">
+                      <div className="font-semibold text-foreground flex items-center gap-2 flex-wrap">
                         <span className={isFailed ? "text-destructive/80" : ""}>{tx.workerName}</span>
                         <Badge
                           variant={statusVariant(tx.status)}
@@ -77,6 +83,14 @@ export function TransactionHistory() {
                         >
                           {tx.status}
                         </Badge>
+                        {txType && (
+                          <Badge
+                            variant={isSavings ? "success" : "default"}
+                            className="!text-[10px] !px-1.5 !py-0 uppercase tracking-wider"
+                          >
+                            {txType}
+                          </Badge>
+                        )}
                       </div>
                       <div className="text-xs text-muted-foreground mt-1">
                         {format(new Date(tx.timestamp), "MMM d, yyyy • h:mm a")}
@@ -91,8 +105,16 @@ export function TransactionHistory() {
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <div className={`font-bold ${isFailed ? "text-destructive/60 line-through" : "text-foreground"}`}>
-                        {formatCurrency(tx.amount)}{" "}
+                      <div
+                        className={`font-bold ${
+                          isFailed
+                            ? "text-destructive/60 line-through"
+                            : isSavings
+                            ? "text-emerald-400"
+                            : "text-foreground"
+                        }`}
+                      >
+                        {isSavings ? "+" : ""}{formatCurrency(tx.amount)}{" "}
                         <span className="text-xs text-muted-foreground font-normal">fxUSD</span>
                       </div>
                       {!isFailed && (
@@ -105,9 +127,6 @@ export function TransactionHistory() {
                           {truncateAddress(tx.txHash)}
                           <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </a>
-                      )}
-                      {isSimulated && (
-                        <span className="text-xs text-muted-foreground italic">simulated tx</span>
                       )}
                     </div>
 

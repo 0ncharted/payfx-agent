@@ -5,13 +5,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAddWorker } from "@/hooks/use-payfx";
 import { Card, Input, Label, Select, Button } from "@/components/ui-custom";
 import { useToast } from "@/hooks/use-toast";
-import { UserPlus, Wallet, DollarSign, Calendar } from "lucide-react";
+import { UserPlus, Wallet, DollarSign, Calendar, PiggyBank } from "lucide-react";
 
 const addWorkerSchema = z.object({
   name: z.string().min(2, "Name is required"),
   walletAddress: z.string().regex(/^0x[a-fA-F0-9]{40}$/, "Must be a valid EVM address (0x...)"),
   salaryAmount: z.coerce.number().positive("Salary must be greater than 0"),
   payFrequency: z.enum(["weekly", "monthly"]),
+  savingsRate: z.coerce.number().min(0).max(100),
   nextPayDate: z.string().min(1, "Next pay date is required"),
 });
 
@@ -30,6 +31,7 @@ export function AddWorkerForm() {
     resolver: zodResolver(addWorkerSchema),
     defaultValues: {
       payFrequency: "monthly",
+      savingsRate: 0,
     },
   });
 
@@ -41,7 +43,7 @@ export function AddWorkerForm() {
         description: `${data.name} has been successfully added to payroll.`,
       });
       reset();
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description: "Failed to add worker. Please try again.",
@@ -110,7 +112,21 @@ export function AddWorkerForm() {
             {errors.payFrequency && <p className="text-destructive text-xs font-medium">{errors.payFrequency.message}</p>}
           </div>
 
-          <div className="space-y-2 md:col-span-2">
+          <div className="space-y-2">
+            <Label htmlFor="savingsRate" className="flex items-center gap-1.5">
+              <PiggyBank className="w-3.5 h-3.5 text-primary" />
+              Savings Rate (fxSAVE)
+            </Label>
+            <Select id="savingsRate" {...register("savingsRate")}>
+              <option value={0}>0% — No savings</option>
+              <option value={10}>10% — Conservative</option>
+              <option value={20}>20% — Moderate</option>
+              <option value={30}>30% — Aggressive</option>
+            </Select>
+            {errors.savingsRate && <p className="text-destructive text-xs font-medium">{errors.savingsRate.message}</p>}
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="nextPayDate">Next Pay Date</Label>
             <div className="relative">
               <Calendar className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
@@ -125,9 +141,9 @@ export function AddWorkerForm() {
           </div>
         </div>
 
-        <Button 
-          type="submit" 
-          className="w-full mt-4" 
+        <Button
+          type="submit"
+          className="w-full mt-4"
           isLoading={isSubmitting || addWorkerMutation.isPending}
         >
           Add to Payroll

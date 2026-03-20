@@ -9,6 +9,7 @@ export interface Worker {
   walletAddress: string;
   salaryAmount: number;
   payFrequency: "weekly" | "monthly";
+  savingsRate: number;
   nextPayDate: string;
   status: "active" | "inactive";
   createdAt: string;
@@ -22,6 +23,7 @@ export interface Transaction {
   txHash: string;
   timestamp: string;
   status: string;
+  type?: "salary" | "savings";
   failureReason?: string;
 }
 

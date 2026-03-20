@@ -12,4 +12,5 @@ export interface UpdateWorkerRequest {
   walletAddress?: string;
   salaryAmount?: number;
   payFrequency?: UpdateWorkerRequestPayFrequency;
+  savingsRate?: number;
 }

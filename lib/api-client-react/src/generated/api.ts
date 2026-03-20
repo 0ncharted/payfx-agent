@@ -21,6 +21,8 @@ import type {
   DeleteTransaction200,
   DeleteWorker200,
   HealthStatus,
+  LogPayroll200,
+  LogPayrollRequest,
   PayrollResult,
   Transaction,
   Treasury,
@@ -597,7 +599,7 @@ export const useDeleteWorker = <
 };
 
 /**
- * @summary Run payroll for all workers due today
+ * @summary Get workers due for payment today and advance their next pay dates
  */
 export const getRunPayrollUrl = () => {
   return `/api/payroll/run`;
@@ -655,7 +657,7 @@ export type RunPayrollMutationResult = NonNullable<
 export type RunPayrollMutationError = ErrorType<unknown>;
 
 /**
- * @summary Run payroll for all workers due today
+ * @summary Get workers due for payment today and advance their next pay dates
  */
 export const useRunPayroll = <
   TError = ErrorType<unknown>,
@@ -675,6 +677,92 @@ export const useRunPayroll = <
   TContext
 > => {
   return useMutation(getRunPayrollMutationOptions(options));
+};
+
+/**
+ * @summary Log payroll transactions completed by the connected wallet
+ */
+export const getLogPayrollUrl = () => {
+  return `/api/payroll/log`;
+};
+
+export const logPayroll = async (
+  logPayrollRequest: LogPayrollRequest,
+  options?: RequestInit,
+): Promise<LogPayroll200> => {
+  return customFetch<LogPayroll200>(getLogPayrollUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(logPayrollRequest),
+  });
+};
+
+export const getLogPayrollMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof logPayroll>>,
+    TError,
+    { data: BodyType<LogPayrollRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof logPayroll>>,
+  TError,
+  { data: BodyType<LogPayrollRequest> },
+  TContext
+> => {
+  const mutationKey = ["logPayroll"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof logPayroll>>,
+    { data: BodyType<LogPayrollRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return logPayroll(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LogPayrollMutationResult = NonNullable<
+  Awaited<ReturnType<typeof logPayroll>>
+>;
+export type LogPayrollMutationBody = BodyType<LogPayrollRequest>;
+export type LogPayrollMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Log payroll transactions completed by the connected wallet
+ */
+export const useLogPayroll = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof logPayroll>>,
+    TError,
+    { data: BodyType<LogPayrollRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof logPayroll>>,
+  TError,
+  { data: BodyType<LogPayrollRequest> },
+  TContext
+> => {
+  return useMutation(getLogPayrollMutationOptions(options));
 };
 
 /**

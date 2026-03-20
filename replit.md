@@ -14,12 +14,29 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
 - **Database**: JSON file (`db.json`) — no external DB needed
-- **Blockchain**: ethers.js (simulated; ready for real PRIVATE_KEY + BASE_RPC_URL)
-- **Scheduler**: node-cron (runs payroll daily at 9am)
+- **Blockchain**: ethers.js — BrowserProvider (MetaMask) on frontend; JsonRpcProvider on backend for read-only balance queries
+- **Scheduler**: node-cron (identifies due workers daily at 9am; does NOT send txs)
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 - **Frontend**: React + Vite, TailwindCSS, Framer Motion, React Hook Form
+
+## Architecture — Wallet & Payroll
+
+All blockchain transactions are signed and sent by the employer's **connected MetaMask wallet** via `window.ethereum` (ethers.js `BrowserProvider`). The backend does NOT hold any private key and does NOT send transactions.
+
+### Payroll flow:
+1. Employer clicks "Connect Wallet" → MetaMask prompts → address + live fxUSD balance shown on TreasuryCard
+2. Employer clicks "Run Payroll Now":
+   - `POST /api/payroll/run` → returns `dueWorkers[]` (workers whose nextPayDate ≤ today), advances their next pay dates
+   - Frontend sends `transfer(workerAddress, netSalary)` on fxUSD contract for each worker via MetaMask
+   - If worker has a savings rate > 0: frontend calls `approve(fxSAVE, savingsAmount)` then `deposit(savingsAmount, workerAddress)` on fxSAVE
+   - `POST /api/payroll/log` → frontend sends completed tx hashes to backend for logging
+3. App validates user is on Base network (chain ID 8453) before allowing payroll
+
+### Contracts (Base mainnet):
+- **fxUSD**: `0x55380fe7a1910dff29a47b622057ab4139da42c5` (ERC20)
+- **fxSAVE**: `0x85DfBE8C834aE0451613E58604E6E165Abb5c4Db` (ERC4626-style deposit)
 
 ## Structure
 
@@ -42,42 +59,53 @@ artifacts-monorepo/
 
 ## Environment Variables
 
-- `PRIVATE_KEY` — Base wallet private key (placeholder for live blockchain txns)
-- `BASE_RPC_URL` — Base mainnet RPC URL (placeholder for live blockchain txns)
-- `INITIAL_TREASURY` — Starting fxUSD balance (default: 1000)
+- `BASE_RPC_URL` — Base mainnet RPC URL (optional; used for server-side balance reads only)
+- `INITIAL_TREASURY` — Starting fxUSD balance in DB (default: 1000, cosmetic only now)
+- **`PRIVATE_KEY` is no longer used** — all transactions go through MetaMask
 
 ## API Endpoints
 
 All endpoints at `/api`:
 
-- `GET /api/treasury` — Treasury balance
+- `GET /api/treasury` — Treasury record from DB
+- `POST /api/treasury/sync` — Sync a given `walletAddress` balance from chain (body: `{ walletAddress }`)
 - `GET /api/workers` — All workers
-- `POST /api/workers` — Add worker
-- `POST /api/payroll/run` — Run payroll for workers due today
+- `POST /api/workers` — Add worker (includes `savingsRate`)
+- `PUT /api/workers/:id` — Update worker
+- `DELETE /api/workers/:id` — Delete worker
+- `POST /api/payroll/run` — Identify workers due today, advance next pay dates, return `{ dueWorkers, message }`
+- `POST /api/payroll/log` — Log completed transactions from frontend (body: `{ transactions: [...] }`)
 - `GET /api/transactions` — Transaction history
+- `DELETE /api/transactions/:id` — Delete a transaction
 
-## Payroll Logic
+## Worker Savings Feature
 
-When payroll runs:
-1. Workers with `nextPayDate <= today` and `status: "active"` are paid
-2. Treasury balance is deducted
-3. Fake tx hash generated (0x + 64 hex chars) — linked to Basescan
-4. Worker's nextPayDate advanced (7 days for weekly, 30 for monthly)
-5. Transaction logged to db.json
-
-Cron scheduler fires daily at 9:00 AM UTC automatically.
+Each worker can have a `savingsRate` of 0%, 10%, 20%, or 30%. When payroll runs:
+- Net salary (`salary * (1 - rate)`) is transferred to the worker's wallet
+- Savings portion (`salary * rate`) is deposited into fxSAVE on behalf of the worker
+- Two separate transaction log entries are created (type: "salary" and type: "savings")
+- Workers table shows estimated annual yield at 4% APY based on savings rate and pay frequency
 
 ## Packages
 
 ### `artifacts/api-server` (`@workspace/api-server`)
 
 - **Routes**: treasury, workers, payroll, transactions, health
-- **Lib**: `db.ts` (JSON file DB), `blockchain.ts` (ethers.js), `payroll.ts` (payroll logic)
+- **Lib**: `db.ts` (JSON file DB), `blockchain.ts` (read-only ethers.js), `payroll.ts` (due worker detection)
 - `pnpm --filter @workspace/api-server run dev`
 
 ### `artifacts/payfx` (`@workspace/payfx`)
 
 - React dashboard with dark theme, green accents
-- Treasury balance, Add Worker form, Workers table, Transaction history
-- "Run Payroll Now" button
+- **TreasuryCard**: shows connected MetaMask wallet's live fxUSD balance
+- **AddWorkerForm**: includes savings rate selector (0/10/20/30%)
+- **WorkersTable**: inline edit/delete, savings rate column, estimated annual yield
+- **TransactionHistory**: color-coded by status and type (salary=green, savings=emerald, failed=red)
+- **useWallet hook**: MetaMask connect, network check, sendPayroll (handles transfer + fxSAVE deposit)
 - `pnpm --filter @workspace/payfx run dev`
+
+## Note on GitHub Integration
+
+GitHub OAuth connector was proposed but dismissed by the user. To push to GitHub (`0ncharted/payfx-agent`), either:
+1. Re-authorize via Replit's GitHub integration (connector:ccfg_github_01K4B9XD3VRVD2F99YM91YTCAF)
+2. Use a GitHub PAT stored as secret `GITHUB_TOKEN` with git push via HTTPS

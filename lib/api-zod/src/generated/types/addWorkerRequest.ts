@@ -12,5 +12,6 @@ export interface AddWorkerRequest {
   walletAddress: string;
   salaryAmount: number;
   payFrequency: AddWorkerRequestPayFrequency;
+  savingsRate?: number;
   nextPayDate: string;
 }
