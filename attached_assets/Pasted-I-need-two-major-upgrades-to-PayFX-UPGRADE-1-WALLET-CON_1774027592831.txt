@@ -1,0 +1,54 @@
+I need two major upgrades to PayFX:
+
+UPGRADE 1 — WALLET CONNECTION (most important):
+Remove the hardcoded private key approach entirely from 
+the frontend. Instead implement wallet connection using 
+the ethers.js BrowserProvider so any employer can connect 
+their own MetaMask wallet to use PayFX.
+
+Here is exactly how it should work:
+- Add a "Connect Wallet" button on the dashboard
+- When clicked, it triggers MetaMask connection via 
+  window.ethereum
+- Once connected, show the employer's wallet address 
+  and their real fxUSD balance fetched from the contract
+  (0x55380fe7a1910dff29a47b622057ab4139da42c5 on Base)
+- When "Run Payroll Now" is clicked, instead of the 
+  backend sending transactions, the FRONTEND uses the 
+  connected MetaMask wallet to sign and send each fxUSD 
+  transfer directly
+- This means the employer's own wallet pays their workers
+  directly — PayFX never holds anyone's funds
+- The backend still handles scheduling, worker storage, 
+  and transaction logging
+- Remove PRIVATE_KEY from Secrets entirely — it is no 
+  longer needed
+
+UPGRADE 2 — WORKER SAVINGS FEATURE:
+Add a "Save a portion of my salary" option for each 
+worker entry. Here is exactly how it works:
+
+- When adding a worker, add an optional field: 
+  "Savings Rate %" with options 0%, 10%, 20%, 30%
+- When payroll runs for that worker:
+  - The full salary amount is sent to the worker's wallet
+  - If they have a savings rate set, automatically call 
+    the fxSAVE contract on Base to deposit that percentage
+  - fxSAVE contract on Base: 
+    0x85DfBE8C834aE0451613E58604E6E165Abb5c4Db
+  - Example: Worker salary is 100 fxUSD, savings rate 10%
+    → 90 fxUSD sent to worker wallet
+    → 10 fxUSD deposited into fxSAVE on their behalf
+- Show each worker's estimated annual yield in the 
+  workers table based on their salary and savings rate
+  (assume 4% APY)
+- In the transaction log, show two entries per payroll 
+  run for workers with savings: one for salary payment, 
+  one for savings deposit
+
+After both upgrades, make sure:
+- App builds cleanly
+- MetaMask connection works on Base network (chain ID 8453)
+- If user is on wrong network, show a message asking 
+  them to switch to Base
+- All existing functionality still works
